@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Casa na Mão - Alugue ou Venda Direto</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:Arial, sans-serif; }
+    body { background:#f8f9fa; color:#333; line-height:1.6; }
+    header { background:#1a5fb4; color:white; text-align:center; padding:20px; }
+    header h1 { font-size:2em; }
+    .container { max-width:1000px; margin:20px auto; padding:0 15px; }
+    .btn-anunciar { background:#28a745; color:white; padding:15px; font-size:1.2em; border:none; border-radius:8px; cursor:pointer; width:100%; margin-bottom:20px; }
+    .btn-anunciar:hover { background:#218838; }
+    #filtro select { padding:10px; font-size:1em; border-radius:8px; width:100%; margin-bottom:20px; }
+    .grid { display:grid; gap:20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .anuncio-card { background:white; border-radius:12px; overflow:hidden; box-shadow:0 3px 10px rgba(0,0,0,0.1); display:flex; flex-direction:column; }
+    .anuncio-card img { width:100%; height:180px; object-fit:cover; }
+    .anuncio-info { padding:15px; flex-grow:1; }
+    .anuncio-info h3 { margin:0 0 8px; color:#1a5fb4; font-size:1.1em; }
+    .anuncio-info p { margin:5px 0; font-size:0.95em; }
+    .contato-btn { background:#25d366; color:white; padding:10px; text-align:center; text-decoration:none; border-radius:8px; margin-top:auto; display:block; }
+    .contato-btn:hover { background:#1ebe57; }
+    .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.6); overflow:auto; }
+    .modal-content { background:white; margin:5% auto; padding:25px; border-radius:12px; width:90%; max-width:500px; position:relative; }
+    .close { position:absolute; top:15px; right:20px; font-size:28px; cursor:pointer; color:#aaa; }
+    .close:hover { color:#000; }
+    form { display:flex; flex-direction:column; gap:12px; }
+    form input, form select { padding:12px; border:1px solid #ddd; border-radius:8px; font-size:1em; }
+    form button { background:#1a5fb4; color:white; padding:14px; border:none; border-radius:8px; font-size:1.1em; cursor:pointer; margin-top:10px; }
+    form button:hover { background:#144a8c; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Casa na Mão</h1>
+    <p>Alugue ou venda sua casa sem corretor</p>
+  </header>
+
+  <div class="container">
+    <button id="anunciarBtn" class="btn-anunciar">Anunciar Minha Casa (R$ 29,99)</button>
+
+    <div id="filtro">
+      <select id="regiaoFilter">
+        <option value="">Todas as regiões</option>
+        <option>SP</option>
+        <option>RJ</option>
+        <option>MG</option>
+        <option>PR</option>
+        <option>Outros</option>
+      </select>
+    </div>
+
+    <div id="anuncios" class="grid"></div>
+  </div>
+
+  <!-- Modal de Anúncio -->
+  <div id="modal" class="modal">
+    <div class="modal-content">
+      <span class="close">×</span>
+      <h2>Anuncie sua casa</h2>
+      <p><strong>Pague R$ 29,99 → 5 anúncios liberados!</strong></p>
+
+      <!-- SEU QR CODE DO PAGBANK -->
+      <div style="text-align:center; margin:20px 0;">
+        <img src="https://i.imgur.com/QRDoPagBank.png" alt="Pague R$29,99 com Pix" width="250" />
+        <p><strong>R$ 29,99</strong></p>
+      </div>
+
+      <form id="formAnuncio">
+        <input type="file" id="foto" accept="image/*" required />
+        <input type="text" id="titulo" placeholder="Ex: Casa 3q em BH" required />
+        <select id="regiao" required>
+          <option value="">Região</option>
+          <option>SP</option>
+          <option>RJ</option>
+          <option>MG</option>
+          <option>PR</option>
+          <option>Outros</option>
+        </select>
+        <input type="text" id="preco" placeholder="R$ 380.000 ou R$ 2.800/mês" required />
+        <input type="text" id="contato" placeholder="WhatsApp: 31 99999-8888" required />
+        <button type="button" id="pagarBtn">Paguei! Liberar 5 Anúncios</button>
+      </form>
+      <p style="font-size:0.8em; color:#666; margin-top:10px; text-align:center;">
+        Após pagar, clique em "Paguei!" para ativar.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById("modal");
+    const btn = document.getElementById("anunciarBtn");
+    const span = document.getElementsByClassName("close")[0];
+    const form = document.getElementById("formAnuncio");
+    const anunciosDiv = document.getElementById("anuncios");
+    const regiaoFilter = document.getElementById("regiaoFilter");
+
+    // Abrir/fechar modal
+    btn.onclick = () => modal.style.display = "block";
+    span.onclick = () => modal.style.display = "none";
+    window.onclick = (e) => { if (e.target == modal) modal.style.display = "none"; };
+
+    // Liberar 5 anúncios (simula pagamento)
+    document.getElementById("pagarBtn").onclick = () => {
+      const hoje = new Date().toDateString();
+      let pagos = JSON.parse(localStorage.getItem("pagos") || "[]");
+      if (!pagos.includes(hoje)) {
+        pagos.push(hoje);
+        localStorage.setItem("pagos", JSON.stringify(pagos));
+        alert("PAGAMENTO CONFIRMADO! Você pode anunciar 5 vezes hoje.");
+      } else {
+        alert("Você já pagou hoje! Pode anunciar.");
+      }
+    };
+
+    // Publicar anúncio
+    form.onsubmit = (e) => {
+      e.preventDefault();
+
+      const hoje = new Date().toDateString();
+      const pagos = JSON.parse(localStorage.getItem("pagos") || "[]");
+      if (!pagos.includes(hoje)) {
+        alert("Você precisa pagar R$ 29,99 primeiro! Escaneie o QR Code.");
+        return;
+      }
+
+      const file = document.getElementById("foto").files[0];
+      if (!file) return alert("Adicione uma foto da casa!");
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const novo = {
+          foto: reader.result,
+          titulo: document.getElementById("titulo").value,
+          regiao: document.getElementById("regiao").value,
+          preco: document.getElementById("preco").value,
+          contato: document.getElementById("contato").value
+        };
+
+        let anuncios = JSON.parse(localStorage.getItem("anuncios") || "[]");
+        if (anuncios.length >= 5) {
+          if (!confirm("Limite de 5 anúncios. Deseja substituir o mais antigo?")) return;
+          anuncios.shift();
+        }
+        anuncios.push(novo);
+        localStorage.setItem("anuncios", JSON.stringify(anuncios));
+
+        alert("Anúncio publicado com sucesso!");
+        modal.style.display = "none";
+        form.reset();
+        carregarAnuncios();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Carregar anúncios
+    function carregarAnuncios() {
+      const anuncios = JSON.parse(localStorage.getItem("anuncios") || "[]");
+      const filtro = regiaoFilter.value;
+
+      anunciosDiv.innerHTML = "";
+      anuncios
+        .filter(a => !filtro || a.regiao === filtro)
+        .forEach(a => {
+          const card = document.createElement("div");
+          card.className = "anuncio-card";
+          card.innerHTML = `
+            <img src="${a.foto}" alt="Casa">
+            <div class="anuncio-info">
+              <h3>${a.titulo}</h3>
+              <p><strong>${a.preco}</strong></p>
+              <p>${a.regiao}</p>
+              <a href="https://wa.me/${a.contato.replace(/\D/g,'')}" target="_blank" class="contato-btn">
+                Fale com o dono
+              </a>
+            </div>
+          `;
+          anunciosDiv.appendChild(card);
+        });
+    }
+
+    // Filtro por região
+    regiaoFilter.onchange = carregarAnuncios;
+
+    // Iniciar
+    carregarAnuncios();
+  </script>
+</body>
+</html>
